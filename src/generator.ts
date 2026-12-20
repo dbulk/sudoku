@@ -1,20 +1,10 @@
 import { CELLS, DIGITS, type Grid } from './grid.ts';
 import { DIFFICULTIES, type Difficulty, grade } from './grader.ts';
+import { type Random, shuffle } from './random.ts';
 import { findSolutions } from './solver.ts';
-
-type Random = () => number;
 
 /** Where to stop removing clues. Easier puzzles keep more, so there's more to go on. */
 const FEWEST_CLUES: Record<Difficulty, number> = { easy: 36, medium: 30, hard: 26, expert: 22 };
-
-function shuffle<T> (items: readonly T[], random: Random): T[] {
-  const result = [...items];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [result[i], result[j]] = [result[j], result[i]];
-  }
-  return result;
-}
 
 function randomSolution (random: Random): Grid {
   const grid = new Array<number>(81).fill(0);
