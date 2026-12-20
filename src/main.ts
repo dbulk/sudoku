@@ -1,0 +1,347 @@
+import { Board } from './board.ts';
+import { el, reducedMotion } from './dom.ts';
+import { formatTime, unitName } from './format.ts';
+import { Game } from './game.ts';
+import { DIFFICULTIES, type Difficulty } from './grader.ts';
+import { CELLS, DIGITS } from './grid.ts';
+import { loadGame, saveGame } from './storage.ts';
+import styles from './styles.ts';
+
+const ARROWS: Record<string, [number, number]> = {
+  ArrowUp: [-1, 0],
+  ArrowDown: [1, 0],
+  ArrowLeft: [0, -1],
+  ArrowRight: [0, 1],
+  Home: [0, -8],
+  End: [0, 8],
+  PageUp: [-8, 0],
+  PageDown: [8, 0]
+};
+
+const capitalize = (text: string): string => text[0].toUpperCase() + text.slice(1);
+
+class SudokuGame extends HTMLElement {
+  private game!: Game;
+  private paused = false;
+  private noteMode = false;
+  /** Cells the last check found wrong, until they're changed */
+  private wrong = new Set<number>();
+  private ticker: number | undefined;
+  private winTimer: number | undefined;
+  private readonly root = this.attachShadow({ mode: 'open' });
+
+  private readonly board = new Board(() => { this.render(); });
+  private readonly level = el('span');
+  private readonly time = el('b', { role: 'timer', ariaLabel: 'Time' });
+  private readonly score = el('b');
+  private readonly message = el('p', { className: 'message', role: 'status' });
+  private readonly announcer = el('p', { className: 'sr-only', role: 'status' });
+  private readonly dialog = el('dialog');
+
+  private readonly pauseButton = this.button('Pause', () => { this.setPaused(!this.paused); });
+  private readonly resumeButton = this.button('Resume', () => { this.setPaused(false); }, 'primary');
+  private readonly overlay = el('div', { className: 'resume' }, el('p', {}, 'Paused'), this.resumeButton);
+
+  private readonly notesButton = this.button('Notes', () => { this.toggleNoteMode(); });
+  private readonly undoButton = this.button('Undo', () => { this.undo(); });
+  private readonly redoButton = this.button('Redo', () => { this.redo(); });
+  private readonly eraseButton = this.button('Erase', () => { this.erase(); });
+  private readonly checkButton = this.button('Check', () => { this.check(); });
+  private readonly digitButtons = DIGITS.map((digit) => this.button('', () => { this.enter(digit, this.noteMode); }));
+  private readonly stage = el('div', { className: 'stage' }, this.board.element, this.overlay);
+
+  constructor () {
+    super();
+    this.root.append(
+      el('style', {}, styles),
+      el('main', { className: 'game' },
+        el('header', {},
+          el('h1', {}, 'Sudoku'),
+          this.pauseButton,
+          this.button('New Game', () => { this.showNewGame(); })
+        ),
+        el('div', { className: 'status' },
+          this.level,
+          el('div', {}, el('span', {}, 'Time '), this.time),
+          el('div', {}, el('span', {}, 'Score '), this.score)
+        ),
+        this.stage,
+        this.message,
+        el('div', { className: 'controls' },
+          el('div', { className: 'digits', role: 'group', ariaLabel: 'Digits' }, ...this.digitButtons),
+          el('div', { className: 'tools', role: 'group', ariaLabel: 'Tools' },
+            this.notesButton, this.eraseButton, this.checkButton, this.undoButton, this.redoButton)
+        ),
+        this.announcer
+      ),
+      this.dialog
+    );
+    // However it was closed, the clock picks up again
+    this.dialog.addEventListener('close', () => { this.syncClock(); });
+  }
+
+  connectedCallback (): void {
+    document.addEventListener('keydown', this.onKeyDown);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
+    window.addEventListener('pagehide', this.save);
+    this.ticker = window.setInterval(() => { this.renderStatus(); }, 250);
+    const saved = loadGame();
+    this.startGame(saved ?? Game.create('easy'), saved !== null && !saved.solved);
+  }
+
+  disconnectedCallback (): void {
+    document.removeEventListener('keydown', this.onKeyDown);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
+    window.removeEventListener('pagehide', this.save);
+    clearInterval(this.ticker);
+    clearTimeout(this.winTimer);
+    this.game.timer.pause();
+    this.save();
+  }
+
+  private button (label: string, onClick: () => void, className = ''): HTMLButtonElement {
+    const button = el('button', { type: 'button', className }, label);
+    button.addEventListener('click', () => {
+      if (button.ariaDisabled !== 'true') {
+        onClick();
+      }
+    });
+    // Leave focus on the board, so clicking and typing can be mixed
+    button.addEventListener('mousedown', (event) => { event.preventDefault(); });
+    return button;
+  }
+
+  private startGame (game: Game, paused = false): void {
+    clearTimeout(this.winTimer);
+    this.game = game;
+    this.wrong = new Set();
+    this.noteMode = false;
+    this.paused = paused;
+    this.board.selected = Math.max(0, game.values.indexOf(0));
+    this.message.textContent = game.solved ? `Solved! You scored ${game.score.toLocaleString()}` : '';
+    this.announcer.textContent = '';
+    this.syncClock();
+    this.save();
+    this.render();
+  }
+
+  /** The clock runs whenever the board can be played */
+  private syncClock (): void {
+    if (this.paused || this.dialog.open || this.game.solved) {
+      this.game.timer.pause();
+    } else {
+      this.game.timer.start();
+    }
+  }
+
+  private setPaused (paused: boolean): void {
+    if (this.game.solved || this.paused === paused) {
+      return;
+    }
+    this.paused = paused;
+    this.syncClock();
+    this.save();
+    this.render();
+    if (paused) {
+      this.resumeButton.focus();
+    } else {
+      this.board.focus();
+    }
+  }
+
+  private readonly save = (): void => { saveGame(this.game); };
+
+  private readonly onVisibilityChange = (): void => {
+    if (document.hidden) {
+      this.setPaused(true);
+      this.save();
+    }
+  };
+
+  private readonly onKeyDown = (event: KeyboardEvent): void => {
+    if (event.altKey || this.paused || this.dialog.open) {
+      return;
+    }
+    const key = event.key.toLowerCase();
+    if (event.ctrlKey || event.metaKey) {
+      // Anything else, like ctrl+R, is the browser's
+      if (key === 'z' || key === 'y') {
+        event.preventDefault();
+        if (key === 'y' || event.shiftKey) {
+          this.redo();
+        } else {
+          this.undo();
+        }
+      }
+      return;
+    }
+    // Keys are for the board, or for when nothing has focus
+    const focused = this.root.activeElement;
+    if (focused === null ? document.activeElement !== document.body : !this.board.element.contains(focused)) {
+      return;
+    }
+    // Shift changes what a digit key types, so go by where the key is
+    const digit = Number(/^[1-9]$/.exec(event.key)?.[0] ?? /^(?:Digit|Numpad)([1-9])$/.exec(event.code)?.[1]);
+    if (event.key in ARROWS) {
+      this.board.move(...ARROWS[event.key]);
+    } else if (['Backspace', 'Delete', '0'].includes(event.key)) {
+      this.erase();
+    } else if (digit > 0) {
+      this.enter(digit, this.noteMode !== event.shiftKey);
+    } else if (key === 'n') {
+      this.toggleNoteMode();
+    } else if (key === 'p') {
+      this.setPaused(true);
+    } else {
+      return;
+    }
+    event.preventDefault();
+  };
+
+  private toggleNoteMode (): void {
+    this.noteMode = !this.noteMode;
+    this.announcer.textContent = `Notes ${this.noteMode ? 'on' : 'off'}`;
+    this.render();
+  }
+
+  private enter (digit: number, asNote: boolean): void {
+    const cell = this.board.selected;
+    if (asNote) {
+      if (this.game.toggleNote(cell, digit)) {
+        this.changed(`Note ${digit} ${this.game.notes[cell].includes(digit) ? 'added' : 'removed'}`);
+      }
+      return;
+    }
+    const completed = this.game.place(cell, digit);
+    if (completed === null) {
+      return;
+    }
+    const conflict = this.game.conflicts.includes(cell);
+    this.changed([
+      `${digit} placed${conflict ? ', conflict' : ''}`,
+      ...completed.map((unit) => `${unitName(unit)} complete`)
+    ].join('. '));
+    this.board.pop(cell);
+    if (this.game.solved) {
+      this.win(cell);
+    } else {
+      this.board.ripple(cell, new Set(completed.flat()));
+    }
+  }
+
+  private erase (): void {
+    if (this.game.erase(this.board.selected)) {
+      this.changed('Erased');
+    }
+  }
+
+  private undo (): void {
+    if (this.game.undo()) {
+      this.changed('Undone');
+    }
+  }
+
+  private redo (): void {
+    if (this.game.redo()) {
+      this.changed('Redone');
+    }
+  }
+
+  /** Follows every move */
+  private changed (announcement: string): void {
+    this.wrong = new Set();
+    this.message.textContent = '';
+    this.announcer.textContent = announcement;
+    this.save();
+    this.render();
+  }
+
+  private check (): void {
+    this.wrong = new Set(this.game.check());
+    const count = this.wrong.size;
+    this.message.textContent = count === 0 ? 'No mistakes so far' : `${count} ${count === 1 ? 'mistake' : 'mistakes'}`;
+    this.save();
+    this.render();
+  }
+
+  private win (from: number): void {
+    const duration = this.board.ripple(from, CELLS);
+    this.message.textContent = `Solved! You scored ${this.game.score.toLocaleString()}`;
+    this.winTimer = window.setTimeout(() => { this.showWin(); }, reducedMotion() ? 0 : duration);
+  }
+
+  private showWin (): void {
+    const { timer, score, checks } = this.game;
+    const totals = [['Time', formatTime(timer.elapsed)], ['Score', score.toLocaleString()], ['Checks', String(checks)]];
+    this.showDialog('Solved!',
+      el('dl', { className: 'totals' },
+        ...totals.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value)))),
+      el('p', {}, 'Play again?'));
+  }
+
+  private showNewGame (): void {
+    clearTimeout(this.winTimer);
+    const started = !this.game.solved && this.game.values.some((digit, cell) => digit !== this.game.givens[cell]);
+    this.showDialog('New Game', el('p', {}, started ? 'This replaces the game you’re playing.' : 'Choose a difficulty.'));
+  }
+
+  /** Both dialogs end with a choice of difficulty */
+  private showDialog (title: string, ...content: HTMLElement[]): void {
+    const levels = DIFFICULTIES.map((difficulty) => this.button(
+      capitalize(difficulty),
+      () => { this.choose(difficulty); },
+      difficulty === this.game.difficulty ? 'primary' : ''
+    ));
+    this.dialog.ariaLabel = title;
+    this.dialog.replaceChildren(
+      el('h2', {}, title),
+      ...content,
+      el('div', { className: 'levels' }, ...levels),
+      this.button('Close', () => { this.dialog.close(); }, 'close')
+    );
+    this.dialog.showModal();
+    levels[DIFFICULTIES.indexOf(this.game.difficulty)].focus();
+    this.syncClock();
+  }
+
+  private choose (difficulty: Difficulty): void {
+    this.dialog.close();
+    this.startGame(Game.create(difficulty));
+    this.board.focus();
+  }
+
+  private render (): void {
+    const { game, paused } = this;
+    const locked = paused || game.solved;
+    const setDisabled = (button: HTMLButtonElement, disabled: boolean): void => { button.ariaDisabled = String(disabled); };
+
+    this.board.render(game, this.wrong);
+    this.stage.classList.toggle('paused', paused);
+    this.overlay.hidden = !paused;
+    this.pauseButton.textContent = paused ? 'Resume' : 'Pause';
+    setDisabled(this.pauseButton, game.solved);
+
+    this.notesButton.ariaPressed = String(this.noteMode);
+    setDisabled(this.notesButton, locked);
+    setDisabled(this.eraseButton, locked);
+    setDisabled(this.checkButton, locked);
+    setDisabled(this.undoButton, locked || !game.canUndo);
+    setDisabled(this.redoButton, locked || !game.canRedo);
+    this.digitButtons.forEach((button, i) => {
+      const left = game.remaining(DIGITS[i]);
+      button.replaceChildren(String(DIGITS[i]), el('small', {}, String(left)));
+      button.ariaLabel = `${DIGITS[i]}, ${left} left`;
+      button.classList.toggle('done', left === 0);
+      setDisabled(button, locked);
+    });
+    this.renderStatus();
+  }
+
+  private renderStatus (): void {
+    this.level.textContent = capitalize(this.game.difficulty);
+    this.time.textContent = formatTime(this.game.timer.elapsed);
+    this.score.textContent = this.game.score.toLocaleString();
+  }
+}
+
+customElements.define('sudoku-game', SudokuGame);
