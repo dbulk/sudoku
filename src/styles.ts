@@ -16,7 +16,7 @@ export default `
   display: block;
   position: relative;
   height: 100%;
-  min-height: 480px;
+  min-height: 240px;
   overflow: auto;
   container-type: size;
   background: var(--bg);
