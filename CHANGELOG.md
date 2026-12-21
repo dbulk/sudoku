@@ -1,0 +1,14 @@
+# Changelog
+
+## v0.1.0 - 2026-12-20
+
+- On a page with other things on it, the game's messages cover only the game, not the whole page
+- For sites: the game is an element, `<sudoku-game>`, to put straight into a page
+
+## v0.0.2 - 2026-12-20
+
+- README, license and screenshot come with the release
+
+## v0.0.1 - 2026-12-20
+
+First release.
