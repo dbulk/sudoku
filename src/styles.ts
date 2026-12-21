@@ -12,7 +12,14 @@ export default `
   --selected: #b3d1f4;
   --problem: #b3261e;
   --win: #8fd19a;
+  /* Fills the box it's given, and measures itself by it */
   display: block;
+  position: relative;
+  height: 100%;
+  min-height: 240px;
+  overflow: auto;
+  container-type: size;
+  background: var(--bg);
   color: var(--fg);
   font-family: system-ui, sans-serif;
 }
@@ -35,16 +42,13 @@ export default `
 [hidden] { display: none !important; }
 
 .game {
-  /* As wide as the window allows once everything else has its height */
-  --board: max(240px, min(100vw - 16px, 100vh - 244px, 560px));
+  /* As wide as the box allows once everything else has its height */
+  --board: max(240px, min(100cqw - 16px, 100cqh - 244px, 560px));
   display: grid;
   grid-template-columns: var(--board);
   justify-content: center;
   gap: 10px;
   padding: 10px 8px;
-}
-@supports (height: 100dvh) {
-  .game { --board: max(240px, min(100vw - 16px, 100dvh - 244px, 560px)); }
 }
 header { display: flex; align-items: center; gap: 8px; }
 h1 { flex: 1; margin: 0; font-size: 22px; }
@@ -146,38 +150,46 @@ button[aria-pressed=true] { background: var(--accent); color: #fff; }
 .digits small { color: var(--muted); font-size: 11px; font-weight: 500; }
 .digits .done { opacity: .4; }
 
-/* Wide or short windows: controls beside the board */
-@media (min-width: 800px), (orientation: landscape) and (max-height: 500px) {
+/* Wide or short boxes: controls beside the board */
+@container (min-width: 800px) or ((orientation: landscape) and (max-height: 500px)) {
   .game {
-    --board: max(240px, min(100vw - 270px, 100vh - 20px, 620px));
+    --board: max(240px, min(100cqw - 270px, 100cqh - 20px, 620px));
     grid-template: auto auto auto 1fr / var(--board) minmax(220px, 280px);
     gap: 10px 24px;
   }
   .stage { grid-area: 1 / 1 / 5 / 2; }
   .controls { align-content: start; }
   .digits { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .digits button { height: clamp(38px, 11vh, 68px); }
+  .digits button { height: clamp(38px, 11cqh, 68px); }
   .tools { grid-template-columns: repeat(6, 1fr); gap: 6px; }
   .tools button { grid-column: span 2; }
   .tools button:nth-child(n+4) { grid-column: span 3; }
 }
-@media (min-width: 800px) and (min-height: 501px) {
-  .game { padding-top: 20px; --board: min(100vw - 300px, 100vh - 40px, 620px); }
+@container (min-width: 800px) and (min-height: 501px) {
+  .game { padding-top: 20px; --board: min(100cqw - 300px, 100cqh - 40px, 620px); }
 }
-@media (orientation: landscape) and (max-height: 500px) {
+@container (orientation: landscape) and (max-height: 500px) {
   .game, .controls { gap: 6px 16px; }
   .digits button { height: 38px; grid-template-columns: auto auto; align-items: baseline; gap: 6px; }
   .tools button { min-height: 34px; }
 }
 
+/* Over the game only, dimming it, as the page around it stays in use */
 dialog {
-  width: min(340px, calc(100vw - 32px));
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: min(340px, calc(100% - 32px));
+  height: fit-content;
+  max-height: calc(100% - 20px);
+  margin: auto;
+  overflow: auto;
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg);
   color: var(--fg);
 }
-dialog::backdrop { background: rgb(0 0 0 / .45); }
 h2 { margin: 0 0 12px; font-size: 20px; }
 dialog p { margin: 0 0 14px; }
 .totals { display: flex; justify-content: space-around; margin: 0 0 16px; text-align: center; }

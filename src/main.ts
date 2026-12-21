@@ -49,35 +49,40 @@ class SudokuGame extends HTMLElement {
   private readonly checkButton = this.button('Check', () => { this.check(); });
   private readonly digitButtons = DIGITS.map((digit) => this.button('', () => { this.enter(digit, this.noteMode); }));
   private readonly stage = el('div', { className: 'stage' }, this.board.element, this.overlay);
+  private readonly page = el('div', { className: 'game' });
 
   constructor () {
     super();
     this.root.append(
       el('style', {}, styles),
-      el('main', { className: 'game' },
-        el('header', {},
-          el('h1', {}, 'Sudoku'),
-          this.pauseButton,
-          this.button('New Game', () => { this.showNewGame(); })
-        ),
-        el('div', { className: 'status' },
-          this.level,
-          el('div', {}, el('span', {}, 'Time '), this.time),
-          el('div', {}, el('span', {}, 'Score '), this.score)
-        ),
-        this.stage,
-        this.message,
-        el('div', { className: 'controls' },
-          el('div', { className: 'digits', role: 'group', ariaLabel: 'Digits' }, ...this.digitButtons),
-          el('div', { className: 'tools', role: 'group', ariaLabel: 'Tools' },
-            this.notesButton, this.eraseButton, this.checkButton, this.undoButton, this.redoButton)
-        ),
-        this.announcer
-      ),
+      this.page,
       this.dialog
     );
-    // However it was closed, the clock picks up again
-    this.dialog.addEventListener('close', () => { this.syncClock(); });
+    this.page.append(
+      el('header', {},
+        el('h1', {}, 'Sudoku'),
+        this.pauseButton,
+        this.button('New Game', () => { this.showNewGame(); })
+      ),
+      el('div', { className: 'status' },
+        this.level,
+        el('div', {}, el('span', {}, 'Time '), this.time),
+        el('div', {}, el('span', {}, 'Score '), this.score)
+      ),
+      this.stage,
+      this.message,
+      el('div', { className: 'controls' },
+        el('div', { className: 'digits', role: 'group', ariaLabel: 'Digits' }, ...this.digitButtons),
+        el('div', { className: 'tools', role: 'group', ariaLabel: 'Tools' },
+          this.notesButton, this.eraseButton, this.checkButton, this.undoButton, this.redoButton)
+      ),
+      this.announcer
+    );
+    // However it was closed, the game is back in use and the clock picks up again
+    this.dialog.addEventListener('close', () => {
+      this.page.inert = false;
+      this.syncClock();
+    });
   }
 
   connectedCallback (): void {
@@ -159,6 +164,15 @@ class SudokuGame extends HTMLElement {
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
+    // Keys typed into the page around the game, such as on its controls, are left alone
+    const { target } = event;
+    if (target !== this && target !== document.body && target !== document.documentElement) {
+      return;
+    }
+    if (this.dialog.open && event.key === 'Escape') {
+      this.dialog.close();
+      return;
+    }
     if (event.altKey || this.paused || this.dialog.open) {
       return;
     }
@@ -299,7 +313,9 @@ class SudokuGame extends HTMLElement {
       el('div', { className: 'levels' }, ...levels),
       this.button('Close', () => { this.dialog.close(); }, 'close')
     );
-    this.dialog.showModal();
+    // Not modal, which would shut off the whole page around the game as well
+    this.dialog.show();
+    this.page.inert = true;
     levels[DIFFICULTIES.indexOf(this.game.difficulty)].focus();
     this.syncClock();
   }

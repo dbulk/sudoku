@@ -6,13 +6,14 @@ Number puzzles, from easy to expert.
 
 ## Put it on your site
 
-Unzip the [latest release](https://github.com/dbulk/sudoku/releases/latest) into a folder on your site and frame it:
+Unzip the [latest release](https://github.com/dbulk/sudoku/releases/latest) into a folder on your site, load its script, and put the game where you want it:
 
 ```html
-<iframe src="/sudoku/" title="Sudoku" width="100%" height="700"></iframe>
+<script type="module" src="/sudoku/sudoku.js"></script>
+<sudoku-game style="height: 700px"></sudoku-game>
 ```
 
-It fits whatever size the frame is and follows the light or dark setting. The game in progress is kept in `localStorage` as `sudoku:game`.
+It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. The game in progress is kept in `localStorage` as `sudoku:game`.
 
 ## Development
 
