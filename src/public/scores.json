@@ -1,0 +1,8 @@
+{
+  "boards": {
+    "easy": { "most": 2000 },
+    "medium": { "most": 4000 },
+    "hard": { "most": 6000 },
+    "expert": { "most": 10000 }
+  }
+}
