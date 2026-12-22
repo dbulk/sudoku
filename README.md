@@ -13,7 +13,7 @@ Unzip the [latest release](https://github.com/dbulk/sudoku/releases/latest) into
 <sudoku-game style="height: 700px"></sudoku-game>
 ```
 
-It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. The game in progress is kept in `localStorage` as `sudoku:game`, the player's ten best scores at each difficulty as `sudoku:mine:easy` and so on, and the initials last entered as `sudoku:initials`.
+It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. The game in progress is kept in `localStorage` as `sudoku:game`, the player's ten best scores at each difficulty as `sudoku:mine:easy` and so on, and the initials last entered as `sudoku:initials`.
 
 ## Public high scores
 
