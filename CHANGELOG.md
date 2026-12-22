@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.1 - 2026-12-21
+
+- The game has its own icon for browser tabs and home screens
+
 ## v0.2.0 - 2026-12-21
 
 - High scores for each difficulty: your own ten best, and everyone's this week and ever on sites that keep them. Find them under New Game
