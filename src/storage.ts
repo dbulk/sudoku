@@ -15,5 +15,5 @@ export function loadGame (): Game | null {
 export function saveGame (game: Game): void {
   try {
     localStorage.setItem(KEY, JSON.stringify(game.save()));
-  } catch {}
+  } catch { /* As above */ }
 }
