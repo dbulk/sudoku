@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.2.0 - 2026-12-21
+
+- High scores for each difficulty: your own ten best, and everyone's this week and ever on sites that keep them. Find them under New Game
+
 ## v0.1.0 - 2026-12-20
 
 - On a page with other things on it, the game's messages cover only the game, not the whole page

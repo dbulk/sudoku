@@ -67,9 +67,9 @@ button {
   -webkit-user-select: none;
 }
 .cell:focus-visible, button:focus-visible { outline: 3px solid #4b8fe2; outline-offset: 1px; }
-button[aria-disabled=true] { opacity: .45; cursor: default; }
+button:disabled, button[aria-disabled=true] { opacity: .45; cursor: default; }
 button[aria-pressed=true] { background: var(--accent); color: #fff; }
-@media (hover: hover) { button:not([aria-disabled=true]):hover { filter: brightness(.93); } }
+@media (hover: hover) { button:not(:disabled, [aria-disabled=true]):hover { filter: brightness(.93); } }
 .primary { background: var(--accent); color: #fff; }
 
 .status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
@@ -198,5 +198,40 @@ dialog p { margin: 0 0 14px; }
 .totals dd { margin: 0; font-size: 26px; font-weight: 700; }
 .levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
 .levels button { min-height: 44px; }
-.close { width: 100%; }
+.wide { display: block; width: 100%; }
+.wide + .wide { margin-top: 8px; }
+
+/* High scores */
+.boards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
+.boards button { padding: 0; font-size: 14px; }
+.scores { margin-bottom: 16px; }
+.scores p { margin-bottom: 10px; }
+.scores form { display: flex; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.slots { --slot: 38px; width: calc(var(--slot) * 3); overflow: clip; border-radius: 6px; }
+.slots:focus-within { outline: 3px solid #4b8fe2; outline-offset: 2px; }
+.scores input {
+  /* A letter in each slot. One slot wider than what shows, or the space after the last letter scrolls the first out of view. */
+  display: block;
+  width: calc(var(--slot) * 4);
+  height: 44px;
+  padding: 0 0 0 calc((var(--slot) - 4px - 1ch) / 2);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  background: linear-gradient(90deg, var(--key) calc(100% - 4px), transparent 0) 0 0 / var(--slot) 100%;
+  color: var(--fg);
+  font: 700 26px ui-monospace, monospace;
+  letter-spacing: calc(var(--slot) - 1ch);
+  text-transform: uppercase;
+}
+.tabs { display: flex; gap: 4px; margin-bottom: 8px; }
+.tabs button { flex: 1; min-height: 32px; padding: 0 4px; font-size: 13px; background: none; }
+.tabs [aria-pressed=true] { background: var(--key); color: var(--fg); }
+.scores ol { margin: 0; padding: 0; list-style: none; counter-reset: place; font-variant-numeric: tabular-nums; }
+.scores li { display: flex; gap: 10px; padding: 3px 8px; border-radius: 4px; counter-increment: place; }
+.scores li::before { content: counter(place); width: 2ch; text-align: right; opacity: .6; }
+.scores li span { flex: 1; text-align: left; }
+.scores .new { background: var(--accent); color: #fff; }
+.scores .none { justify-content: center; opacity: .6; }
+.scores .none::before { content: none; }
 `;

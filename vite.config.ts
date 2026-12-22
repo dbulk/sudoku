@@ -6,8 +6,7 @@ export default defineConfig({
   build: {
     outDir: '../dist',
     emptyOutDir: true,
-    minify: true,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
         entryFileNames: 'sudoku.js'
       }

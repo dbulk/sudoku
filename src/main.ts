@@ -4,6 +4,8 @@ import { formatTime, unitName } from './format.ts';
 import { Game } from './game.ts';
 import { DIFFICULTIES, type Difficulty } from './grader.ts';
 import { CELLS, DIGITS } from './grid.ts';
+import { Scoreboard } from './scoreboard.ts';
+import { MyScores, type Scores } from './scores.ts';
 import { loadGame, saveGame } from './storage.ts';
 import styles from './styles.ts';
 
@@ -19,9 +21,15 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 const capitalize = (text: string): string => text[0].toUpperCase() + text.slice(1);
+const formatScore = (score: number): string => score.toLocaleString();
 
 class SudokuGame extends HTMLElement {
+  /** Set by a page that keeps public scores. Without it, there are only the player's own. */
+  scores: Scores | undefined = undefined;
+
   private game!: Game;
+  /** Whether the page's scores have been told of this game */
+  private announced = false;
   private paused = false;
   private noteMode = false;
   /** Cells the last check found wrong, until they're changed */
@@ -119,11 +127,12 @@ class SudokuGame extends HTMLElement {
   private startGame (game: Game, paused = false): void {
     clearTimeout(this.winTimer);
     this.game = game;
+    this.announced = false;
     this.wrong = new Set();
     this.noteMode = false;
     this.paused = paused;
     this.board.selected = Math.max(0, game.values.indexOf(0));
-    this.message.textContent = game.solved ? `Solved! You scored ${game.score.toLocaleString()}` : '';
+    this.message.textContent = game.solved ? `Solved! You scored ${formatScore(game.score)}` : '';
     this.announcer.textContent = '';
     this.syncClock();
     this.save();
@@ -263,6 +272,11 @@ class SudokuGame extends HTMLElement {
 
   /** Follows every move */
   private changed (announcement: string): void {
+    // Told at the first move, as the first game is on screen before the page can set scores
+    if (!this.announced && this.scores !== undefined) {
+      this.announced = true;
+      this.scores.start();
+    }
     this.wrong = new Set();
     this.message.textContent = '';
     this.announcer.textContent = announcement;
@@ -279,44 +293,78 @@ class SudokuGame extends HTMLElement {
   }
 
   private win (from: number): void {
+    const { difficulty, score } = this.game;
+    // Kept at once, as New Game can be pressed before the dialog is up
+    const mine = new MyScores(difficulty);
+    const place = mine.add(score, Date.now());
     const duration = this.board.ripple(from, CELLS);
-    this.message.textContent = `Solved! You scored ${this.game.score.toLocaleString()}`;
-    this.winTimer = window.setTimeout(() => { this.showWin(); }, reducedMotion() ? 0 : duration);
+    this.message.textContent = `Solved! You scored ${formatScore(score)}`;
+    this.winTimer = window.setTimeout(() => { this.showWin(mine, place); }, reducedMotion() ? 0 : duration);
   }
 
-  private showWin (): void {
-    const { timer, score, checks } = this.game;
-    const totals = [['Time', formatTime(timer.elapsed)], ['Score', score.toLocaleString()], ['Checks', String(checks)]];
+  private showWin (mine: MyScores, place: number): void {
+    const { difficulty, timer, score, checks } = this.game;
+    const totals = [['Time', formatTime(timer.elapsed)], ['Score', formatScore(score)], ['Checks', String(checks)]];
+    const board = this.scoreboard(difficulty, mine, place);
     this.showDialog('Solved!',
       el('dl', { className: 'totals' },
         ...totals.map(([name, value]) => el('div', {}, el('dt', {}, name), el('dd', {}, value)))),
-      el('p', {}, 'Play again?'));
+      board.element,
+      el('p', {}, 'Play again?'),
+      this.levelButtons());
+    if (this.scores !== undefined) {
+      void board.connect(this.scores, score);
+    }
+  }
+
+  private scoreboard (difficulty: Difficulty, mine = new MyScores(difficulty), place = -1): Scoreboard {
+    return new Scoreboard({ mine: mine.entries, place, format: formatScore, board: difficulty });
   }
 
   private showNewGame (): void {
     clearTimeout(this.winTimer);
     const started = !this.game.solved && this.game.values.some((digit, cell) => digit !== this.game.givens[cell]);
-    this.showDialog('New Game', el('p', {}, started ? 'This replaces the game you’re playing.' : 'Choose a difficulty.'));
+    this.showDialog('New Game',
+      el('p', {}, started ? 'This replaces the game you’re playing.' : 'Choose a difficulty.'),
+      this.levelButtons(),
+      this.button('High Scores', () => { this.showScores(this.game.difficulty); }, 'wide'));
   }
 
-  /** Both dialogs end with a choice of difficulty */
-  private showDialog (title: string, ...content: HTMLElement[]): void {
-    const levels = DIFFICULTIES.map((difficulty) => this.button(
+  private showScores (difficulty: Difficulty): void {
+    const board = this.scoreboard(difficulty);
+    const boards = el('div', { className: 'boards', role: 'group', ariaLabel: 'Difficulty' }, ...DIFFICULTIES.map((other) => {
+      const button = this.button(capitalize(other), () => { this.showScores(other); });
+      button.ariaPressed = String(other === difficulty);
+      return button;
+    }));
+    this.showDialog('High Scores', boards, board.element);
+    boards.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+    if (this.scores !== undefined) {
+      void board.connect(this.scores);
+    }
+  }
+
+  private levelButtons (): HTMLElement {
+    return el('div', { className: 'levels' }, ...DIFFICULTIES.map((difficulty) => this.button(
       capitalize(difficulty),
       () => { this.choose(difficulty); },
       difficulty === this.game.difficulty ? 'primary' : ''
-    ));
+    )));
+  }
+
+  private showDialog (title: string, ...content: HTMLElement[]): void {
     this.dialog.ariaLabel = title;
     this.dialog.replaceChildren(
       el('h2', {}, title),
       ...content,
-      el('div', { className: 'levels' }, ...levels),
-      this.button('Close', () => { this.dialog.close(); }, 'close')
+      this.button('Close', () => { this.dialog.close(); }, 'wide')
     );
     // Not modal, which would shut off the whole page around the game as well
     this.dialog.show();
     this.page.inert = true;
-    levels[DIFFICULTIES.indexOf(this.game.difficulty)].focus();
+    // Without scrolling, which would pass over what's above in a short box
+    this.dialog.querySelector<HTMLElement>('.levels .primary')?.focus({ preventScroll: true });
+    this.dialog.scrollTop = 0;
     this.syncClock();
   }
 
@@ -356,7 +404,7 @@ class SudokuGame extends HTMLElement {
   private renderStatus (): void {
     this.level.textContent = capitalize(this.game.difficulty);
     this.time.textContent = formatTime(this.game.timer.elapsed);
-    this.score.textContent = this.game.score.toLocaleString();
+    this.score.textContent = formatScore(this.game.score);
   }
 }
 
