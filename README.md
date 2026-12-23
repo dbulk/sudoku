@@ -32,3 +32,5 @@ The boards are `easy`, `medium`, `hard` and `expert`. `scores.json` in the relea
 ## License
 
 [MIT](LICENSE)
+
+The logo's lettering is from Rubik One by Hubert and Fischer, under the SIL Open Font License.
