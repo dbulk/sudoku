@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.3.0 - 2026-12-22
+
+- The game opens on a start screen, where you can carry on with your last game or choose a difficulty. The clock waits for you to press Play. High scores, how to play and credits open inside it
+
 ## v0.2.1 - 2026-12-21
 
 - The game has its own icon for browser tabs and home screens
