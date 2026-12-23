@@ -1,13 +1,27 @@
+import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
 import { el, reducedMotion } from './dom.ts';
 import { formatTime, unitName } from './format.ts';
 import { Game } from './game.ts';
 import { DIFFICULTIES, type Difficulty } from './grader.ts';
 import { CELLS, DIGITS } from './grid.ts';
+import { LOGO } from './logo.ts';
 import { Scoreboard } from './scoreboard.ts';
 import { MyScores, type Scores } from './scores.ts';
+import { StartScreen, choose } from './start.ts';
 import { loadGame, saveGame } from './storage.ts';
 import styles from './styles.ts';
+
+const HELP = `Fill the grid so that every row, column and box has each of 1 to 9 once.
+
+Move: arrow keys
+Notes: N, or hold Shift with a digit
+Undo and redo: Ctrl+Z and Ctrl+Y
+Pause: P`;
+
+const CREDITS = `Made by Dave Bulkin
+Code under the MIT license
+Logo lettering from Rubik One by Hubert and Fischer`;
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
@@ -58,13 +72,30 @@ class SudokuGame extends HTMLElement {
   private readonly digitButtons = DIGITS.map((digit) => this.button('', () => { this.enter(digit, this.noteMode); }));
   private readonly stage = el('div', { className: 'stage' }, this.board.element, this.overlay);
   private readonly page = el('div', { className: 'game' });
+  private saved = loadGame(); // from before the start screen
+  private chosen: Difficulty = this.saved?.difficulty ?? 'easy';
+  private readonly start = new StartScreen({
+    name: 'Sudoku',
+    logo: LOGO,
+    backdrop: makeGrid(),
+    choices: choose('Difficulty', DIFFICULTIES.map((level) => [level, capitalize(level)] as const), this.chosen, (level) => { this.chosen = level; }),
+    onPlay: () => { this.play(Game.create(this.chosen)); },
+    onResume: () => { this.play(this.saved ?? Game.create(this.chosen)); },
+    pages: {
+      'High Scores': () => [this.scoresPanel(this.chosen)],
+      'How to Play': () => [HELP],
+      Credits: () => [CREDITS]
+    }
+  });
+
 
   constructor () {
     super();
     this.root.append(
       el('style', {}, styles),
       this.page,
-      this.dialog
+      this.dialog,
+      this.start.element
     );
     this.page.append(
       el('header', {},
@@ -97,9 +128,23 @@ class SudokuGame extends HTMLElement {
     document.addEventListener('keydown', this.onKeyDown);
     document.addEventListener('visibilitychange', this.onVisibilityChange);
     window.addEventListener('pagehide', this.save);
-    this.ticker = window.setInterval(() => { this.renderStatus(); }, 250);
-    const saved = loadGame();
-    this.startGame(saved ?? Game.create('easy'), saved !== null && !saved.solved);
+    this.ticker = window.setInterval(() => {
+      if (!this.start.shown) {
+        this.renderStatus();
+      }
+    }, 250);
+    this.dialog.close();
+    this.saved = loadGame();
+    this.page.hidden = true;
+    this.start.show(this.saved !== null && !this.saved.solved);
+    this.start.focus();
+  }
+
+  private play (game: Game): void {
+    this.start.hide();
+    this.page.hidden = false;
+    this.startGame(game);
+    this.board.focus();
   }
 
   disconnectedCallback (): void {
@@ -108,8 +153,11 @@ class SudokuGame extends HTMLElement {
     window.removeEventListener('pagehide', this.save);
     clearInterval(this.ticker);
     clearTimeout(this.winTimer);
-    this.game.timer.pause();
-    this.save();
+    this.start.stop();
+    if (!this.start.shown) {
+      this.game.timer.pause();
+      this.save();
+    }
   }
 
   private button (label: string, onClick: () => void, className = ''): HTMLButtonElement {
@@ -124,13 +172,13 @@ class SudokuGame extends HTMLElement {
     return button;
   }
 
-  private startGame (game: Game, paused = false): void {
+  private startGame (game: Game): void {
     clearTimeout(this.winTimer);
     this.game = game;
     this.announced = false;
     this.wrong = new Set();
     this.noteMode = false;
-    this.paused = paused;
+    this.paused = false;
     this.board.selected = Math.max(0, game.values.indexOf(0));
     this.message.textContent = game.solved ? `Solved! You scored ${formatScore(game.score)}` : '';
     this.announcer.textContent = '';
@@ -163,10 +211,14 @@ class SudokuGame extends HTMLElement {
     }
   }
 
-  private readonly save = (): void => { saveGame(this.game); };
+  private readonly save = (): void => {
+    if (!this.start.shown) {
+      saveGame(this.game);
+    }
+  };
 
   private readonly onVisibilityChange = (): void => {
-    if (document.hidden) {
+    if (document.hidden && !this.start.shown) {
       this.setPaused(true);
       this.save();
     }
@@ -176,6 +228,12 @@ class SudokuGame extends HTMLElement {
     // Keys typed into the page around the game, such as on its controls, are left alone
     const { target } = event;
     if (target !== this && target !== document.body && target !== document.documentElement) {
+      return;
+    }
+    if (this.start.shown) {
+      if (event.key === 'Escape') {
+        this.start.back();
+      }
       return;
     }
     if (this.dialog.open && event.key === 'Escape') {
@@ -331,17 +389,27 @@ class SudokuGame extends HTMLElement {
   }
 
   private showScores (difficulty: Difficulty): void {
-    const board = this.scoreboard(difficulty);
-    const boards = el('div', { className: 'boards', role: 'group', ariaLabel: 'Difficulty' }, ...DIFFICULTIES.map((other) => {
-      const button = this.button(capitalize(other), () => { this.showScores(other); });
-      button.ariaPressed = String(other === difficulty);
-      return button;
-    }));
-    this.showDialog('High Scores', boards, board.element);
-    boards.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
-    if (this.scores !== undefined) {
-      void board.connect(this.scores);
-    }
+    const panel = this.scoresPanel(difficulty);
+    this.showDialog('High Scores', panel);
+    panel.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
+  }
+
+  /** The scores at one difficulty, with buttons for the others */
+  private scoresPanel (first: Difficulty): HTMLElement {
+    const place = el('div');
+    const show = (difficulty: Difficulty): void => {
+      const board = this.scoreboard(difficulty);
+      place.replaceChildren(board.element);
+      buttons.forEach((button, i) => { button.ariaPressed = String(DIFFICULTIES[i] === difficulty); });
+      if (this.scores !== undefined) {
+        void board.connect(this.scores);
+      }
+    };
+    const buttons = DIFFICULTIES.map((difficulty) => this.button(capitalize(difficulty), () => { show(difficulty); }));
+    show(first);
+    return el('div', { className: 'scores-panel' },
+      el('div', { className: 'boards', role: 'group', ariaLabel: 'Difficulty' }, ...buttons),
+      place);
   }
 
   private levelButtons (): HTMLElement {
