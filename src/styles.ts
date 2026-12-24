@@ -26,34 +26,34 @@ const styles = `
 
 .game {
   /* As wide as the box allows once everything else has its height */
-  --board: max(240px, min(100cqw - 16px, 100cqh - 244px, 560px));
+  --board: max(calc(240 * var(--px)), min(100cqw - calc(16 * var(--px)), 100cqh - calc(244 * var(--px))));
   display: grid;
   grid-template-columns: var(--board);
   justify-content: center;
-  gap: 10px;
-  padding: 10px 8px;
+  gap: calc(10 * var(--px));
+  padding: calc(10 * var(--px)) calc(8 * var(--px));
 }
 
 .cell:focus-visible, button:focus-visible { outline: 3px solid #4b8fe2; outline-offset: 1px; }
 button[aria-pressed=true] { background: var(--accent); color: #fff; }
 
 /* Struck through when it's off. On is how it usually is, so it doesn't stand out. */
-button.music { min-width: 38px; padding: 0; font-size: 20px; }
+button.music { min-width: calc(38 * var(--px)); padding: 0; font-size: calc(20 * var(--px)); }
 button.music[aria-pressed=true] { background: var(--key); color: var(--fg); }
-button.music[aria-pressed=false] { background: linear-gradient(to top right, transparent 47%, var(--fg) 47% 53%, transparent 53%) center / 24px 24px no-repeat var(--key); }
+button.music[aria-pressed=false] { background: linear-gradient(to top right, transparent 47%, var(--fg) 47% 53%, transparent 53%) center / calc(24 * var(--px)) calc(24 * var(--px)) no-repeat var(--key); }
 @container (max-width: 860px) {
-  header { gap: 6px; }
-  header button:not(.music) { padding: 0 7px; font-size: 14px; }
+  header { gap: calc(6 * var(--px)); }
+  header button:not(.music) { padding: 0 calc(7 * var(--px)); font-size: calc(14 * var(--px)); }
 }
 @container (max-width: 660px) and (orientation: landscape) and (max-height: 500px) {
-  h1 { font-size: 18px; }
+  h1 { font-size: calc(18 * var(--px)); }
 }
 
-.status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
+.status { display: flex; justify-content: space-between; align-items: center; gap: calc(12 * var(--px)); font-size: calc(14 * var(--px)); }
 .status span { color: var(--muted); }
 .status b { font-variant-numeric: tabular-nums; }
-.status button { min-height: 32px; font-size: 14px; }
-.message { min-height: 20px; margin: 0; font-size: 15px; font-weight: 600; line-height: 20px; text-align: center; }
+.status button { min-height: calc(32 * var(--px)); font-size: calc(14 * var(--px)); }
+.message { min-height: calc(20 * var(--px)); margin: 0; font-size: calc(15 * var(--px)); font-weight: 600; line-height: calc(20 * var(--px)); text-align: center; }
 
 .sr-only {
   position: absolute;
@@ -71,7 +71,7 @@ button.music[aria-pressed=false] { background: linear-gradient(to top right, tra
   aspect-ratio: 1;
   overflow: hidden;
   border: 2px solid var(--fg);
-  border-radius: 8px;
+  border-radius: calc(8 * var(--px));
   container-type: inline-size;
   user-select: none;
   -webkit-user-select: none;
@@ -118,39 +118,39 @@ button.music[aria-pressed=false] { background: linear-gradient(to top right, tra
 .notes i { font-style: normal; }
 .notes .match { color: var(--entry); font-weight: 800; }
 
-.controls { display: grid; gap: 10px; }
-.tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-.tools button { min-height: 40px; padding: 0; font-size: 14px; }
-.digits { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px; }
-.digits button { display: grid; place-content: center; gap: 2px; min-width: 0; height: 54px; padding: 0; font-size: 22px; line-height: 1; }
-.digits small { color: var(--muted); font-size: 11px; font-weight: 500; }
+.controls { display: grid; gap: calc(10 * var(--px)); }
+.tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: calc(5 * var(--px)); }
+.tools button { min-height: calc(40 * var(--px)); padding: 0; font-size: calc(14 * var(--px)); }
+.digits { display: grid; grid-template-columns: repeat(9, 1fr); gap: calc(4 * var(--px)); }
+.digits button { display: grid; place-content: center; gap: 2px; min-width: 0; height: calc(54 * var(--px)); padding: 0; font-size: calc(22 * var(--px)); line-height: 1; }
+.digits small { color: var(--muted); font-size: calc(11 * var(--px)); font-weight: 500; }
 .digits .done { opacity: .4; }
 
 /* Wide or short boxes: controls beside the board */
 @container (min-width: 800px) or ((orientation: landscape) and (max-height: 500px)) {
   .game {
-    --board: max(240px, min(100cqw - 270px, 100cqh - 20px, 620px));
-    grid-template: auto auto auto 1fr / var(--board) minmax(220px, 280px);
-    gap: 10px 24px;
+    --board: max(calc(240 * var(--px)), min(100cqw - calc(270 * var(--px)), 100cqh - calc(20 * var(--px))));
+    grid-template: auto auto auto 1fr / var(--board) minmax(calc(220 * var(--px)), calc(280 * var(--px)));
+    gap: calc(10 * var(--px)) calc(24 * var(--px));
   }
   .stage { grid-area: 1 / 1 / 5 / 2; }
   .controls { align-content: start; }
-  .digits { grid-template-columns: repeat(3, 1fr); gap: 6px; }
-  .digits button { height: clamp(38px, 11cqh, 68px); }
-  .tools { grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .digits { grid-template-columns: repeat(3, 1fr); gap: calc(6 * var(--px)); }
+  .digits button { height: clamp(calc(38 * var(--px)), 11cqh, calc(68 * var(--px))); }
+  .tools { grid-template-columns: repeat(6, 1fr); gap: calc(6 * var(--px)); }
   .tools button { grid-column: span 2; }
   .tools button:nth-child(n+4) { grid-column: span 3; }
 }
 @container (min-width: 800px) and (min-height: 501px) {
-  .game { padding-top: 20px; --board: min(100cqw - 300px, 100cqh - 40px, 620px); }
+  .game { padding-top: calc(20 * var(--px)); --board: min(100cqw - calc(320 * var(--px)), 100cqh - calc(40 * var(--px))); }
 }
 @container (orientation: landscape) and (max-height: 500px) {
-  .game, .controls { gap: 6px 16px; }
-  .digits button { height: 38px; grid-template-columns: auto auto; align-items: baseline; gap: 6px; }
-  .tools button { min-height: 34px; }
+  .game, .controls { gap: calc(6 * var(--px)) calc(16 * var(--px)); }
+  .digits button { height: calc(38 * var(--px)); grid-template-columns: auto auto; align-items: baseline; gap: calc(6 * var(--px)); }
+  .tools button { min-height: calc(34 * var(--px)); }
 }
 
-.sub .scores-panel { width: min(310px, 100%); }
+.sub .scores-panel { width: min(calc(310 * var(--px)), 100%); }
 .start { --key: color-mix(in srgb, var(--fg) 14%, var(--bg)); --veil: color-mix(in srgb, var(--bg) 88%, transparent); }
 .start h1 svg { width: min(80cqw, 96cqh); }
 
@@ -158,28 +158,28 @@ button.music[aria-pressed=false] { background: linear-gradient(to top right, tra
 dialog.panel {
   --fg: inherit;
   --key: inherit;
-  width: min(340px, calc(100% - 32px));
+  width: min(calc(340 * var(--px)), calc(100% - calc(32 * var(--px))));
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: calc(12 * var(--px));
   background: var(--bg);
   box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45);
   text-align: start;
 }
 dialog.panel > button { margin-left: 0; }
-dialog.panel h2 { margin: 0 0 12px; font-size: 20px; }
-dialog:where(.panel) p { margin: 0 0 14px; line-height: normal; }
-.totals { display: flex; justify-content: space-around; margin: 0 0 16px; text-align: center; }
+dialog.panel h2 { margin: 0 0 calc(12 * var(--px)); font-size: calc(20 * var(--px)); }
+dialog:where(.panel) p { margin: 0 0 calc(14 * var(--px)); line-height: normal; }
+.totals { display: flex; justify-content: space-around; margin: 0 0 calc(16 * var(--px)); text-align: center; }
 .totals div { display: flex; flex-direction: column-reverse; }
-.totals dt { font-size: 12px; }
-.totals dd { margin: 0; font-size: 26px; font-weight: 700; }
-.levels { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
-.levels button { min-height: 44px; }
+.totals dt { font-size: calc(12 * var(--px)); }
+.totals dd { margin: 0; font-size: calc(26 * var(--px)); font-weight: 700; }
+.levels { display: grid; grid-template-columns: 1fr 1fr; gap: calc(8 * var(--px)); margin-bottom: calc(8 * var(--px)); }
+.levels button { min-height: calc(44 * var(--px)); }
 .wide { display: block; width: 100%; }
-.wide + .wide { margin-top: 8px; }
+.wide + .wide { margin-top: calc(8 * var(--px)); }
 
 /* High scores */
-.boards { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 12px; }
-.boards button { padding: 0; font-size: 14px; }
+.boards { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(4 * var(--px)); margin-bottom: calc(12 * var(--px)); }
+.boards button { padding: 0; font-size: calc(14 * var(--px)); }
 `;
 
 export default baseStyles + dialogStyles + startStyles + scoreStyles + styles;
