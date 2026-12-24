@@ -1,4 +1,4 @@
-import { baseStyles, scoreStyles, startStyles } from '@dbulk/game-shell';
+import { baseStyles, dialogStyles, scoreStyles, startStyles } from '@dbulk/game-shell';
 
 const styles = `
 :host {
@@ -64,10 +64,9 @@ button[aria-pressed=true] { background: var(--accent); color: #fff; }
   user-select: none;
   -webkit-user-select: none;
 }
-.paused .board { border-color: var(--line); }
-.paused .row { visibility: hidden; }
-.resume { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; }
-.resume p { margin: 0; font-size: 18px; font-weight: 600; }
+/* The clock is stopped, so there's nothing to solve from: no digits, nor highlights of those that match */
+.paused .cell { background: none; outline: none; }
+.paused .cell > * { visibility: hidden; }
 
 .row { display: grid; grid-template-columns: repeat(9, 1fr); min-height: 0; }
 .row:not(:last-child) { border-bottom: 1px solid var(--line); }
@@ -143,24 +142,20 @@ button[aria-pressed=true] { background: var(--accent); color: #fff; }
 .start { --key: color-mix(in srgb, var(--fg) 14%, var(--bg)); --veil: color-mix(in srgb, var(--bg) 88%, transparent); }
 .start h1 svg { width: min(80cqw, 96cqh); }
 
-/* Over the game only, dimming it, as the page around it stays in use */
-dialog {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
+/* A panel, unlike the pause screen */
+dialog.panel {
+  --fg: inherit;
+  --key: inherit;
   width: min(340px, calc(100% - 32px));
-  height: fit-content;
-  max-height: calc(100% - 20px);
-  margin: auto;
-  overflow: auto;
-  box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45);
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg);
-  color: var(--fg);
+  box-shadow: 0 0 0 100vmax rgb(0 0 0 / .45);
+  text-align: start;
 }
-h2 { margin: 0 0 12px; font-size: 20px; }
-dialog p { margin: 0 0 14px; }
+dialog.panel > button { margin-left: 0; }
+dialog.panel h2 { margin: 0 0 12px; font-size: 20px; }
+dialog:where(.panel) p { margin: 0 0 14px; line-height: normal; }
 .totals { display: flex; justify-content: space-around; margin: 0 0 16px; text-align: center; }
 .totals div { display: flex; flex-direction: column-reverse; }
 .totals dt { font-size: 12px; }
@@ -175,4 +170,4 @@ dialog p { margin: 0 0 14px; }
 .boards button { padding: 0; font-size: 14px; }
 `;
 
-export default baseStyles + startStyles + scoreStyles + styles;
+export default baseStyles + dialogStyles + startStyles + scoreStyles + styles;

@@ -1,8 +1,10 @@
 # Changelog
 
-## Unreleased
+## v0.3.1 - 2026-12-23
 
 - Playing in two tabs no longer loses high scores
+- The pause screen looks like the other games', says how to play, and closes with Escape
+- For sites: set `byline` or `byline-logo` to put your name or logo on the start screen. It no longer says who made the game, which is under Credits
 
 ## v0.3.0 - 2026-12-22
 
