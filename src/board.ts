@@ -1,4 +1,4 @@
-import { el, reducedMotion } from './dom.ts';
+import { el, reducedMotion } from '@dbulk/game-shell';
 import type { Game } from './game.ts';
 import { CELLS, colOf, DIGITS, peers, rowOf, rows } from './grid.ts';
 
