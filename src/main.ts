@@ -1,15 +1,12 @@
+import { MyScores, Scoreboard, StartScreen, choose, el, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
 import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
-import { el, reducedMotion } from './dom.ts';
 import { formatTime, unitName } from './format.ts';
 import { Game } from './game.ts';
 import { DIFFICULTIES, type Difficulty } from './grader.ts';
 import { CELLS, DIGITS } from './grid.ts';
 import { LOGO } from './logo.ts';
-import { Scoreboard } from './scoreboard.ts';
-import { MyScores, type Scores } from './scores.ts';
-import { StartScreen, choose } from './start.ts';
-import { loadGame, saveGame } from './storage.ts';
+import { loadGame, saveGame, store } from './storage.ts';
 import styles from './styles.ts';
 
 const HELP = `Fill the grid so that every row, column and box has each of 1 to 9 once.
@@ -35,6 +32,7 @@ const ARROWS: Record<string, [number, number]> = {
 };
 
 const capitalize = (text: string): string => text[0].toUpperCase() + text.slice(1);
+const myScores = (difficulty: Difficulty): MyScores => new MyScores(store, `mine:${difficulty}`);
 const formatScore = (score: number): string => score.toLocaleString();
 
 class SudokuGame extends HTMLElement {
@@ -77,6 +75,7 @@ class SudokuGame extends HTMLElement {
   private readonly start = new StartScreen({
     name: 'Sudoku',
     logo: LOGO,
+    byline: ['by Dave Bulkin'],
     backdrop: makeGrid(),
     choices: choose('Difficulty', DIFFICULTIES.map((level) => [level, capitalize(level)] as const), this.chosen, (level) => { this.chosen = level; }),
     onPlay: () => { this.play(Game.create(this.chosen)); },
@@ -226,8 +225,7 @@ class SudokuGame extends HTMLElement {
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
     // Keys typed into the page around the game, such as on its controls, are left alone
-    const { target } = event;
-    if (target !== this && target !== document.body && target !== document.documentElement) {
+    if (!ownsKey(event, this)) {
       return;
     }
     if (this.start.shown) {
@@ -353,7 +351,7 @@ class SudokuGame extends HTMLElement {
   private win (from: number): void {
     const { difficulty, score } = this.game;
     // Kept at once, as New Game can be pressed before the dialog is up
-    const mine = new MyScores(difficulty);
+    const mine = myScores(difficulty);
     const place = mine.add(score, Date.now());
     const duration = this.board.ripple(from, CELLS);
     this.message.textContent = `Solved! You scored ${formatScore(score)}`;
@@ -375,8 +373,8 @@ class SudokuGame extends HTMLElement {
     }
   }
 
-  private scoreboard (difficulty: Difficulty, mine = new MyScores(difficulty), place = -1): Scoreboard {
-    return new Scoreboard({ mine: mine.entries, place, format: formatScore, board: difficulty });
+  private scoreboard (difficulty: Difficulty, mine = myScores(difficulty), place = -1): Scoreboard {
+    return new Scoreboard({ store, mine: mine.entries, place, format: formatScore, board: difficulty });
   }
 
   private showNewGame (): void {

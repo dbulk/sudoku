@@ -1,4 +1,4 @@
-import { Scene } from './scene.ts';
+import { Scene } from '@dbulk/game-shell';
 
 const STILL = 5; // seconds in
 const ACROSS = 7; // cells along the shorter side
