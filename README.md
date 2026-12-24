@@ -15,6 +15,14 @@ Unzip the [latest release](https://github.com/dbulk/sudoku/releases/latest) into
 
 It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. The game in progress is kept in `localStorage` as `sudoku:game`, the player's ten best scores at each difficulty as `sudoku:mine:easy` and so on, and the initials last entered as `sudoku:initials`.
 
+## Your name or logo
+
+Set `byline`, `byline-logo` or both, and the start screen shows them under the game's name:
+
+```html
+<sudoku-game byline="by Us" byline-logo="/logo.svg"></sudoku-game>
+```
+
 ## Public high scores
 
 The game always shows the player's own best scores. To show everyone's too, set the element's `scores` property, once the element is defined, to an object of your own with:

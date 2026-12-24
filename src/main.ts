@@ -1,4 +1,4 @@
-import { MyScores, Scoreboard, StartScreen, choose, el, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
+import { MyScores, Scoreboard, StartScreen, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
 import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
 import { formatTime, unitName } from './format.ts';
@@ -36,6 +36,7 @@ const myScores = (difficulty: Difficulty): MyScores => new MyScores(store, `mine
 const formatScore = (score: number): string => score.toLocaleString();
 
 class SudokuGame extends HTMLElement {
+  static readonly observedAttributes = bylineAttributes;
   /** Set by a page that keeps public scores. Without it, there are only the player's own. */
   scores: Scores | undefined = undefined;
 
@@ -75,7 +76,6 @@ class SudokuGame extends HTMLElement {
   private readonly start = new StartScreen({
     name: 'Sudoku',
     logo: LOGO,
-    byline: ['by Dave Bulkin'],
     backdrop: makeGrid(),
     choices: choose('Difficulty', DIFFICULTIES.map((level) => [level, capitalize(level)] as const), this.chosen, (level) => { this.chosen = level; }),
     onPlay: () => { this.play(Game.create(this.chosen)); },
@@ -137,6 +137,11 @@ class SudokuGame extends HTMLElement {
     this.page.hidden = true;
     this.start.show(this.saved !== null && !this.saved.solved);
     this.start.focus();
+  }
+
+  /** A page around the game can say whose site it is, under the game's name */
+  attributeChangedCallback (): void {
+    this.start.setByline(hostByline(this));
   }
 
   private play (game: Game): void {

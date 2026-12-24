@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Playing in two tabs no longer loses high scores
+- For sites: set `byline` or `byline-logo` to put your name or logo on the start screen. It no longer says who made the game, which is under Credits
 
 ## v0.3.0 - 2026-12-22
 
