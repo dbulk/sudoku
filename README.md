@@ -13,7 +13,7 @@ Unzip the [latest release](https://github.com/dbulk/sudoku/releases/latest) into
 <sudoku-game style="height: 700px"></sudoku-game>
 ```
 
-It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. The game in progress is kept in `localStorage` as `sudoku:game`, the player's ten best scores at each difficulty as `sudoku:mine:easy` and so on, and the initials last entered as `sudoku:initials`.
+It fills the box it's given, so give it a height, and follows the light or dark setting. The `index.html` in the folder plays it on a page of its own. `icon.svg` and `apple-touch-icon.png` are the game's icons, for your pages to use. The game in progress is kept in `localStorage` as `sudoku:game`, the player's ten best scores at each difficulty as `sudoku:mine:easy` and so on, the initials last entered as `sudoku:initials`, and whether the music is off as `sudoku:muted`.
 
 ## Your name or logo
 
@@ -21,6 +21,14 @@ Set `byline`, `byline-logo` or both, and the start screen shows them under the g
 
 ```html
 <sudoku-game byline="by Us" byline-logo="/logo.svg"></sudoku-game>
+```
+
+## Music
+
+By itself the game has its own button for the music. Set `music-volume`, from 0 to 1, and it uses that and hides the button. The element's `channels` property lists the sounds it has, `['music']` here.
+
+```html
+<sudoku-game music-volume="0.3"></sudoku-game>
 ```
 
 ## Public high scores
@@ -39,6 +47,6 @@ The boards are `easy`, `medium`, `hard` and `expert`. `scores.json` in the relea
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE), except the music, which isn't ours. It's by [Purrple Cat](https://purrplecat.itch.io/), from the album [Just Relax](https://purrplecat.itch.io/just-relax), used under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). If you use the game with its music, keep that credit. [CREDITS.md](CREDITS.md) lists the tracks, and comes with the release.
 
 The logo's lettering is from Rubik One by Hubert and Fischer, under the SIL Open Font License.

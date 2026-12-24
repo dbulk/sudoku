@@ -37,6 +37,18 @@ const styles = `
 .cell:focus-visible, button:focus-visible { outline: 3px solid #4b8fe2; outline-offset: 1px; }
 button[aria-pressed=true] { background: var(--accent); color: #fff; }
 
+/* Struck through when it's off. On is how it usually is, so it doesn't stand out. */
+button.music { min-width: 38px; padding: 0; font-size: 20px; }
+button.music[aria-pressed=true] { background: var(--key); color: var(--fg); }
+button.music[aria-pressed=false] { background: linear-gradient(to top right, transparent 47%, var(--fg) 47% 53%, transparent 53%) center / 24px 24px no-repeat var(--key); }
+@container (max-width: 860px) {
+  header { gap: 6px; }
+  header button:not(.music) { padding: 0 7px; font-size: 14px; }
+}
+@container (max-width: 660px) and (orientation: landscape) and (max-height: 500px) {
+  h1 { font-size: 18px; }
+}
+
 .status { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; }
 .status span { color: var(--muted); }
 .status b { font-variant-numeric: tabular-nums; }
