@@ -1,4 +1,4 @@
-import { MyScores, Scoreboard, StartScreen, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
+import { Dialog, MyScores, Scoreboard, StartScreen, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
 import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
 import { formatTime, unitName } from './format.ts';
@@ -57,11 +57,10 @@ class SudokuGame extends HTMLElement {
   private readonly score = el('b');
   private readonly message = el('p', { className: 'message', role: 'status' });
   private readonly announcer = el('p', { className: 'sr-only', role: 'status' });
-  private readonly dialog = el('dialog');
+  private readonly dialog = el('dialog', { className: 'panel' });
+  private readonly pauseDialog = new Dialog();
 
-  private readonly pauseButton = this.button('Pause', () => { this.setPaused(!this.paused); });
-  private readonly resumeButton = this.button('Resume', () => { this.setPaused(false); }, 'primary');
-  private readonly overlay = el('div', { className: 'resume' }, el('p', {}, 'Paused'), this.resumeButton);
+  private readonly pauseButton = this.button('Pause', () => { this.setPaused(true); });
 
   private readonly notesButton = this.button('Notes', () => { this.toggleNoteMode(); });
   private readonly undoButton = this.button('Undo', () => { this.undo(); });
@@ -69,7 +68,7 @@ class SudokuGame extends HTMLElement {
   private readonly eraseButton = this.button('Erase', () => { this.erase(); });
   private readonly checkButton = this.button('Check', () => { this.check(); });
   private readonly digitButtons = DIGITS.map((digit) => this.button('', () => { this.enter(digit, this.noteMode); }));
-  private readonly stage = el('div', { className: 'stage' }, this.board.element, this.overlay);
+  private readonly stage = el('div', { className: 'stage' }, this.board.element);
   private readonly page = el('div', { className: 'game' });
   private saved = loadGame(); // from before the start screen
   private chosen: Difficulty = this.saved?.difficulty ?? 'easy';
@@ -87,12 +86,12 @@ class SudokuGame extends HTMLElement {
     }
   });
 
-
   constructor () {
     super();
     this.root.append(
       el('style', {}, styles),
       this.page,
+      this.pauseDialog.element,
       this.dialog,
       this.start.element
     );
@@ -116,10 +115,14 @@ class SudokuGame extends HTMLElement {
       ),
       this.announcer
     );
-    // However it was closed, the game is back in use and the clock picks up again
+    // However it was closed, the game is back in use and the clock picks up again, unless it's paused
     this.dialog.addEventListener('close', () => {
-      this.page.inert = false;
-      this.syncClock();
+      if (this.paused) {
+        this.showPause();
+      } else {
+        this.page.inert = false;
+        this.syncClock();
+      }
     });
   }
 
@@ -133,6 +136,9 @@ class SudokuGame extends HTMLElement {
       }
     }, 250);
     this.dialog.close();
+    this.pauseDialog.element.close();
+    this.paused = false;
+    this.page.inert = false;
     this.saved = loadGame();
     this.page.hidden = true;
     this.start.show(this.saved !== null && !this.saved.solved);
@@ -208,11 +214,22 @@ class SudokuGame extends HTMLElement {
     this.syncClock();
     this.save();
     this.render();
-    if (paused) {
-      this.resumeButton.focus();
-    } else {
+    this.page.inert = paused;
+    if (!paused) {
       this.board.focus();
+    } else if (!this.dialog.open) { // or once that closes
+      this.showPause();
     }
+  }
+
+  private showPause (): void {
+    this.pauseDialog.show({
+      title: 'Paused',
+      content: [HELP],
+      action: 'Resume',
+      onClose: () => { this.setPaused(false); },
+      other: { label: 'New Game', onClose: () => { this.showNewGame(); } }
+    });
   }
 
   private readonly save = (): void => {
@@ -239,8 +256,12 @@ class SudokuGame extends HTMLElement {
       }
       return;
     }
-    if (this.dialog.open && event.key === 'Escape') {
-      this.dialog.close();
+    if (event.key === 'Escape' && (this.dialog.open || this.paused)) {
+      if (this.dialog.open) {
+        this.dialog.close();
+      } else {
+        this.pauseDialog.escape();
+      }
       return;
     }
     if (event.altKey || this.paused || this.dialog.open) {
@@ -452,9 +473,7 @@ class SudokuGame extends HTMLElement {
 
     this.board.render(game, this.wrong);
     this.stage.classList.toggle('paused', paused);
-    this.overlay.hidden = !paused;
-    this.pauseButton.textContent = paused ? 'Resume' : 'Pause';
-    setDisabled(this.pauseButton, game.solved);
+    setDisabled(this.pauseButton, locked);
 
     this.notesButton.ariaPressed = String(this.noteMode);
     setDisabled(this.notesButton, locked);
