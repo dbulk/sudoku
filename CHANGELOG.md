@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.3.1 - 2026-12-23
 
 - Playing in two tabs no longer loses high scores
 - The pause screen looks like the other games', says how to play, and closes with Escape
