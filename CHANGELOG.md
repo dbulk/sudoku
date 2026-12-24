@@ -1,5 +1,11 @@
 # Changelog
 
+## v0.4.0 - 2026-12-24
+
+- Music to think over: eight lo-fi tracks by Purrple Cat, in a different order each time. A button at the top turns it off
+- For sites: set `music-volume` to control the music from your page. The music is under CC BY 4.0, so keep its credit, which is in `CREDITS.md`
+- For sites: the screenshot shows only the play, without the title and buttons
+
 ## v0.3.1 - 2026-12-23
 
 - Playing in two tabs no longer loses high scores

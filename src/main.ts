@@ -1,4 +1,4 @@
-import { Dialog, MyScores, Scoreboard, StartScreen, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, type Scores } from '@dbulk/game-shell';
+import { Dialog, MyScores, Scoreboard, StartScreen, Volume, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, volumeAttributes, type Channel, type Content, type Scores } from '@dbulk/game-shell';
 import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
 import { formatTime, unitName } from './format.ts';
@@ -6,6 +6,7 @@ import { Game } from './game.ts';
 import { DIFFICULTIES, type Difficulty } from './grader.ts';
 import { CELLS, DIGITS } from './grid.ts';
 import { LOGO } from './logo.ts';
+import { Music } from './music.ts';
 import { loadGame, saveGame, store } from './storage.ts';
 import styles from './styles.ts';
 
@@ -16,9 +17,15 @@ Notes: N, or hold Shift with a digit
 Undo and redo: Ctrl+Z and Ctrl+Y
 Pause: P`;
 
-const CREDITS = `Made by Dave Bulkin
-Code under the MIT license
-Logo lettering from Rubik One by Hubert and Fischer`;
+const link = (text: string, href: string): HTMLAnchorElement => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+
+const credits = (): Content => [
+  'Made by Dave Bulkin\nCode under the MIT license',
+  el('p', {}, 'Music by ', link('Purrple Cat', 'https://purrplecat.itch.io/'),
+    ', from ', link('Just Relax', 'https://purrplecat.itch.io/just-relax'),
+    '\nUsed under ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), ', compressed to make it smaller'),
+  'Logo lettering from Rubik One by Hubert and Fischer'
+];
 
 const ARROWS: Record<string, [number, number]> = {
   ArrowUp: [-1, 0],
@@ -36,7 +43,9 @@ const myScores = (difficulty: Difficulty): MyScores => new MyScores(store, `mine
 const formatScore = (score: number): string => score.toLocaleString();
 
 class SudokuGame extends HTMLElement {
-  static readonly observedAttributes = bylineAttributes;
+  static readonly observedAttributes = [...bylineAttributes, ...volumeAttributes];
+  /** The sounds a page around the game can set the volume of, each with an attribute such as music-volume */
+  readonly channels: readonly Channel[] = ['music'];
   /** Set by a page that keeps public scores. Without it, there are only the player's own. */
   scores: Scores | undefined = undefined;
 
@@ -60,6 +69,14 @@ class SudokuGame extends HTMLElement {
   private readonly dialog = el('dialog', { className: 'panel' });
   private readonly pauseDialog = new Dialog();
 
+  private readonly volume = new Volume(store, this.channels);
+  private readonly music = new Music(this.volume);
+  private readonly musicButton = this.button('♪', () => {
+    this.volume.toggle();
+    this.showMusic();
+    this.music.unlock();
+  }, 'music');
+
   private readonly pauseButton = this.button('Pause', () => { this.setPaused(true); });
 
   private readonly notesButton = this.button('Notes', () => { this.toggleNoteMode(); });
@@ -82,7 +99,7 @@ class SudokuGame extends HTMLElement {
     pages: {
       'High Scores': () => [this.scoresPanel(this.chosen)],
       'How to Play': () => [HELP],
-      Credits: () => [CREDITS]
+      Credits: () => credits()
     }
   });
 
@@ -98,6 +115,7 @@ class SudokuGame extends HTMLElement {
     this.page.append(
       el('header', {},
         el('h1', {}, 'Sudoku'),
+        this.musicButton,
         this.pauseButton,
         this.button('New Game', () => { this.showNewGame(); })
       ),
@@ -115,6 +133,8 @@ class SudokuGame extends HTMLElement {
       ),
       this.announcer
     );
+    this.musicButton.ariaLabel = this.musicButton.title = 'Music';
+    this.showMusic();
     // However it was closed, the game is back in use and the clock picks up again, unless it's paused
     this.dialog.addEventListener('close', () => {
       if (this.paused) {
@@ -145,15 +165,32 @@ class SudokuGame extends HTMLElement {
     this.start.focus();
   }
 
-  /** A page around the game can say whose site it is, under the game's name */
-  attributeChangedCallback (): void {
-    this.start.setByline(hostByline(this));
+  /** A page around the game can say whose site it is, under the game's name. One that sets music-volume, from 0 to 1, takes over from the game's own button for it. */
+  attributeChangedCallback (name: string, _old: string | null, value: string | null): void {
+    if (bylineAttributes.includes(name)) {
+      this.start.setByline(hostByline(this));
+    } else {
+      this.volume.setAttribute(name, value);
+      this.showMusic();
+      this.music.update();
+    }
+  }
+
+  private showMusic (): void {
+    this.musicButton.ariaPressed = String(!this.volume.muted);
+    this.musicButton.hidden = !this.volume.playerDecides;
+  }
+
+  /** The music goes on behind dialogs and once the game is solved, but not while it's paused or out of sight */
+  private syncMusic (): void {
+    this.music.setPlaying(!this.start.shown && !this.paused && !document.hidden);
   }
 
   private play (game: Game): void {
     this.start.hide();
     this.page.hidden = false;
     this.startGame(game);
+    this.music.unlock();
     this.board.focus();
   }
 
@@ -164,6 +201,7 @@ class SudokuGame extends HTMLElement {
     clearInterval(this.ticker);
     clearTimeout(this.winTimer);
     this.start.stop();
+    this.music.close();
     if (!this.start.shown) {
       this.game.timer.pause();
       this.save();
@@ -193,6 +231,7 @@ class SudokuGame extends HTMLElement {
     this.message.textContent = game.solved ? `Solved! You scored ${formatScore(game.score)}` : '';
     this.announcer.textContent = '';
     this.syncClock();
+    this.syncMusic();
     this.save();
     this.render();
   }
@@ -212,6 +251,7 @@ class SudokuGame extends HTMLElement {
     }
     this.paused = paused;
     this.syncClock();
+    this.syncMusic();
     this.save();
     this.render();
     this.page.inert = paused;
@@ -243,6 +283,7 @@ class SudokuGame extends HTMLElement {
       this.setPaused(true);
       this.save();
     }
+    this.syncMusic(); // a solved game doesn't pause
   };
 
   private readonly onKeyDown = (event: KeyboardEvent): void => {
