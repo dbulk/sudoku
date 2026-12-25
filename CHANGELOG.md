@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.5.0 - 2026-12-24
+
+- The board, the digits and everything else grow to fill a big screen
+
 ## v0.4.0 - 2026-12-24
 
 - Music to think over: eight lo-fi tracks by Purrple Cat, in a different order each time. A button at the top turns it off
