@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.1 - 2026-12-24
 
 - Menu, on the pause screen and under New Game, goes back to the start screen, where you can resume
 - For sites: the game fires `startopen` and `startclose` as its start screen opens and closes, so your page can make room for the play

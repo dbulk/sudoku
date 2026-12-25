@@ -1,6 +1,6 @@
 {
   "name": "sudoku",
-  "version": "0.5.0",
+  "version": "0.5.1",
   "description": "Number puzzles, from easy to expert",
   "scripts": {
     "start": "vite",
