@@ -157,12 +157,25 @@ class SudokuGame extends HTMLElement {
     }, 250);
     this.dialog.close();
     this.pauseDialog.element.close();
+    this.openStart(loadGame());
+  }
+
+  /** Leaves the game there is, which can be resumed */
+  private showStart (): void {
+    clearTimeout(this.winTimer);
+    this.game.timer.pause();
+    this.save();
+    this.openStart(this.game);
+  }
+
+  private openStart (saved: Game | null): void {
     this.paused = false;
     this.page.inert = false;
-    this.saved = loadGame();
+    this.saved = saved;
     this.page.hidden = true;
-    this.start.show(this.saved !== null && !this.saved.solved);
+    this.start.show(saved !== null && !saved.solved);
     this.start.focus();
+    this.syncMusic();
   }
 
   /** A page around the game can say whose site it is, under the game's name. One that sets music-volume, from 0 to 1, takes over from the game's own button for it. */
@@ -238,7 +251,7 @@ class SudokuGame extends HTMLElement {
 
   /** The clock runs whenever the board can be played */
   private syncClock (): void {
-    if (this.paused || this.dialog.open || this.game.solved) {
+    if (this.start.shown || this.paused || this.dialog.open || this.game.solved) {
       this.game.timer.pause();
     } else {
       this.game.timer.start();
@@ -268,7 +281,7 @@ class SudokuGame extends HTMLElement {
       content: [HELP],
       action: 'Resume',
       onClose: () => { this.setPaused(false); },
-      other: { label: 'New Game', onClose: () => { this.showNewGame(); } }
+      other: { label: 'Menu', onClose: () => { this.showStart(); } }
     });
   }
 
@@ -450,7 +463,8 @@ class SudokuGame extends HTMLElement {
     this.showDialog('New Game',
       el('p', {}, started ? 'This replaces the game you’re playing.' : 'Choose a difficulty.'),
       this.levelButtons(),
-      this.button('High Scores', () => { this.showScores(this.game.difficulty); }, 'wide'));
+      this.button('High Scores', () => { this.showScores(this.game.difficulty); }, 'wide'),
+      this.button('Menu', () => { this.dialog.close(); this.showStart(); }, 'wide'));
   }
 
   private showScores (difficulty: Difficulty): void {
