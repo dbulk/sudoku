@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v0.5.0 - 2026-12-24
 
 - The board, the digits and everything else grow to fill a big screen
 
