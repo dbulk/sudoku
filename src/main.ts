@@ -1,4 +1,4 @@
-import { Dialog, MyScores, Scoreboard, StartScreen, Volume, bylineAttributes, choose, el, hostByline, ownsKey, reducedMotion, volumeAttributes, type Channel, type Content, type Scores } from '@dbulk/game-shell';
+import { Dialog, MyScores, Scoreboard, StartScreen, Volume, bylineAttributes, choose, el, hostByline, hostLogo, link, ownsKey, reducedMotion, volumeAttributes, type Channel, type Content, type Scores } from '@dbulk/game-shell';
 import { makeGrid } from './backdrop.ts';
 import { Board } from './board.ts';
 import { formatTime, unitName } from './format.ts';
@@ -17,14 +17,15 @@ Notes: N, or hold Shift with a digit
 Undo and redo: Ctrl+Z and Ctrl+Y
 Pause: P`;
 
-const link = (text: string, href: string): HTMLAnchorElement => el('a', { href, target: '_blank', rel: 'noopener noreferrer' }, text);
+const REPO = 'https://github.com/dbulk/sudoku';
 
 const credits = (): Content => [
-  'Made by Dave Bulkin\nCode under the MIT license',
+  el('p', {}, 'Made by ', link('Dave Bulkin', 'https://dave.bulkin.net'),
+    '\nCode on ', link('GitHub', REPO), ', under the ', link('MIT license', `${REPO}/blob/main/LICENSE`),
+    '\nLogo lettering from ', link('Rubik One', 'https://github.com/google/fonts/tree/main/ofl/rubikone'), ' by Hubert and Fischer'),
   el('p', {}, 'Music by ', link('Purrple Cat', 'https://purrplecat.itch.io/'),
     ', from ', link('Just Relax', 'https://purrplecat.itch.io/just-relax'),
-    '\nUsed under ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), ', compressed to make it smaller'),
-  'Logo lettering from Rubik One by Hubert and Fischer'
+    '\nUsed under ', link('CC BY 4.0', 'https://creativecommons.org/licenses/by/4.0/'), ', compressed to make it smaller')
 ];
 
 const ARROWS: Record<string, [number, number]> = {
@@ -99,7 +100,7 @@ class SudokuGame extends HTMLElement {
     pages: {
       'High Scores': () => [this.scoresPanel(this.chosen)],
       'How to Play': () => [HELP],
-      Credits: () => credits()
+      Credits: () => [...hostLogo(this), ...credits()]
     }
   });
 
